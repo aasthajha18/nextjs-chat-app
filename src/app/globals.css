@@ -1,26 +1,78 @@
 @import "tailwindcss";
 
+/* Design Tokens */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Base */
+  --app-bg: #0b1020; /* deep indigo/blue */
+  --surface: #0f1530;
+  --card: #121938;
+  --border: #1e2754;
+  --text: #e7ecff;
+  --muted-text: #9aa7ff;
+
+  /* Primary (Indigo/Violet gradient) */
+  --primary-400: #7c8cf8;
+  --primary-500: #5d6af2;
+  --primary-600: #4855e8;
+  --primary-700: #3c45c7;
+
+  /* Accent (Cyan) */
+  --accent-500: #26d7ff;
+  --accent-600: #12c5f0;
+
+  /* Message bubbles */
+  --bubble-user: #1a2459;
+  --bubble-assistant: #0f193f;
+
+  /* Shadows/Rings */
+  --ring: #5d6af2;
+}
+
+[data-theme='light'] {
+  /* Fresh Lavender palette */
+  --app-bg: #f6f3ff;              /* soft lavender */
+  --surface: #ffffff;             /* crisp surface */
+  --card: #fbf9ff;                /* faint lavender tint */
+  --border: #e6e1ff;              /* lavender border */
+  --text: #1f1147;                /* deep indigo */
+  --muted-text: #6e62a8;          /* muted iris */
+
+  --primary-400: #a79bff;         /* lavender */
+  --primary-500: #8e80ff;         /* iris */
+  --primary-600: #7b6cfa;         /* indigo */
+  --primary-700: #6b5be7;         /* deep indigo */
+
+  --accent-500: #ff7ad9;          /* pink accent */
+  --accent-600: #f066c7;          /* deeper pink */
+
+  --bubble-user: #eee9ff;         /* user bubble */
+  --bubble-assistant: #f8f6ff;    /* assistant bubble */
+
+  --ring: #8e80ff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Smooth theme transitions */
+html, body, * {
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--app-bg);
+  color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Utility helpers */
+.glass-card {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 92%, transparent), color-mix(in oklab, var(--card) 85%, transparent));
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px color-mix(in oklab, #000 10%, transparent);
+}
+.soft-border { border-color: var(--border); }
+.muted { color: var(--muted-text); }
+.ring-primary { box-shadow: 0 0 0 2px var(--ring); }

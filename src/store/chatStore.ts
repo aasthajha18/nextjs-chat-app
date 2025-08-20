@@ -14,6 +14,7 @@ export const useChatStore = create<ChatStore>()(
       isSidebarOpen: true,
       isLoading: false,
       error: null,
+      theme: 'light',
 
       // Conversation management
       createConversation: (title = 'New Conversation') => {
@@ -28,6 +29,15 @@ export const useChatStore = create<ChatStore>()(
         set((state) => ({
           conversations: [newConversation, ...state.conversations],
           currentConversationId: newConversation.id,
+        }));
+      },
+
+      renameConversation: (id: string, title: string) => {
+        const nextTitle = title.trim();
+        set((state) => ({
+          conversations: state.conversations.map((c) =>
+            c.id === id ? { ...c, title: nextTitle || c.title, updatedAt: new Date() } : c
+          ),
         }));
       },
 
@@ -78,6 +88,7 @@ export const useChatStore = create<ChatStore>()(
               : conv
           ),
         }));
+        return newMessage;
       },
 
       updateMessage: (conversationId: string, messageId: string, content: string) => {
@@ -125,6 +136,29 @@ export const useChatStore = create<ChatStore>()(
 
       setError: (error: string | null) => {
         set({ error });
+      },
+
+      setTheme: (theme) => {
+        set({ theme });
+        if (typeof document !== 'undefined') {
+          const html = document.documentElement;
+          html.setAttribute('data-theme', theme);
+          if (theme === 'dark') html.classList.add('dark');
+          else html.classList.remove('dark');
+        }
+      },
+
+      toggleTheme: () => {
+        set((state) => {
+          const next = state.theme === 'dark' ? 'light' : 'dark';
+          if (typeof document !== 'undefined') {
+            const html = document.documentElement;
+            html.setAttribute('data-theme', next);
+            if (next === 'dark') html.classList.add('dark');
+            else html.classList.remove('dark');
+          }
+          return { theme: next } as Partial<typeof state>;
+        });
       },
 
       // File management
@@ -177,6 +211,7 @@ export const useChatStore = create<ChatStore>()(
       partialize: (state) => ({
         conversations: state.conversations,
         currentConversationId: state.currentConversationId,
+        theme: state.theme,
       }),
     }
   )

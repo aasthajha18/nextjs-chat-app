@@ -5,19 +5,24 @@ import { useChatStore } from '@/store/chatStore';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import { validateFile, createChatFile, ACCEPTED_FILE_TYPES, MAX_FILE_SIZE } from '@/utils/fileUtils';
-import { ChatFile } from '@/types';
+import { ChatFile } from '@/types'; 
+
+import { getStreamedResponse } from '@/services/apiService';
 
 export default function ChatInput() {
   const [message, setMessage] = useState('');
   const [attachedFiles, setAttachedFiles] = useState<ChatFile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [model, setModel] = useState("gpt-4"); // default model
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
   const { 
     conversations, 
     currentConversationId, 
     createConversation, 
-    addMessage
+    addMessage,
+    updateMessage
   } = useChatStore();
 
   const handleSendMessage = useCallback(async () => {
@@ -26,7 +31,6 @@ export default function ChatInput() {
     setIsLoading(true);
     
     try {
-      // Create conversation if none exists
       let conversationId = currentConversationId;
       if (!conversationId) {
         createConversation();
@@ -43,39 +47,26 @@ export default function ChatInput() {
           files: attachedFiles,
         });
 
-        // Call the AI API
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            message: message.trim(),
-            conversationId,
-            files: attachedFiles,
-            conversationHistory: currentConversation?.messages || [],
-          }),
+        const assistantMessage = addMessage(conversationId, {
+          content: 'Thinking..',
+          role: 'assistant',
         });
 
-        const result = await response.json();
+        setMessage('');
+        setAttachedFiles([]);
 
-        if (result.success) {
-          // Add AI response
-          addMessage(conversationId!, {
-            content: result.message.content,
-            role: 'assistant',
-          });
-        } else {
-          // Add error message
-          addMessage(conversationId!, {
-            content: `Error: ${result.error}`,
-            role: 'assistant',
-          });
+        let completeContent = '';
+
+        for await (const chunk of getStreamedResponse(message.trim(), model)) {
+          completeContent += chunk;
+          setMessage(prev => prev + chunk);
+
+          updateMessage(conversationId, assistantMessage.id, completeContent);
         }
+        
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      // Add error message to conversation
       if (currentConversationId) {
         addMessage(currentConversationId, {
           content: 'Sorry, there was an error processing your message. Please try again.',
@@ -87,7 +78,7 @@ export default function ChatInput() {
       setAttachedFiles([]);
       setIsLoading(false);
     }
-  }, [message, attachedFiles, currentConversationId, conversations, createConversation, addMessage]);
+  }, [message, attachedFiles, currentConversationId, conversations, createConversation, addMessage, model]);
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -110,7 +101,6 @@ export default function ChatInput() {
       setAttachedFiles(prev => [...prev, chatFile]);
     });
 
-    // Reset file input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -124,6 +114,26 @@ export default function ChatInput() {
     fileInputRef.current?.click();
   };
 
+  const openFolderSelector = () => {
+    folderInputRef.current?.click();
+  };
+
+  const handleFolderSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((file) => {
+      const validation = validateFile(file);
+      if (!validation.isValid) {
+        alert(validation.error);
+        return;
+      }
+      const chatFile = createChatFile(file);
+      setAttachedFiles(prev => [...prev, chatFile]);
+    });
+    if (folderInputRef.current) {
+      folderInputRef.current.value = '';
+    }
+  };
+
   return (
     <div className="space-y-2 sm:space-y-3">
       {/* File attachments preview */}
@@ -132,7 +142,7 @@ export default function ChatInput() {
           {attachedFiles.map((file) => (
             <div
               key={file.id}
-              className="flex items-center space-x-1 sm:space-x-2 rounded-lg border border-gray-300 bg-gray-50 px-2 py-1 sm:px-3 sm:py-2 dark:border-gray-600 dark:bg-gray-800"
+              className="flex items-center space-x-1 sm:space-x-2 rounded-lg border soft-border bg-[var(--card)] px-2 py-1 sm:px-3 sm:py-2"
             >
               <span className="text-xs sm:text-sm truncate max-w-20 sm:max-w-32">{file.name}</span>
               <IconButton
@@ -151,20 +161,30 @@ export default function ChatInput() {
       )}
 
       {/* Input area */}
-      <div className="flex items-end space-x-1 sm:space-x-2">
+      <div className="flex items-end gap-2 sm:gap-2 flex-wrap">
         <div className="flex-1">
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Type your message..."
-            className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
+            className="w-full resize-none rounded-xl border soft-border bg-[var(--card)] px-4 py-3 text-sm sm:text-base text-[var(--text)] placeholder-[var(--muted-text)] focus:outline-none"
             rows={1}
-            style={{ minHeight: '40px', maxHeight: '120px' }}
+            style={{ minHeight: '44px', maxHeight: '160px' }}
           />
         </div>
 
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          {/* Model first on mobile for easier access */}
+          <select
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="border soft-border rounded-md text-sm px-3 bg-[var(--card)] text-[var(--text)] focus:outline-none h-10 order-2 sm:order-none flex-1 sm:flex-none"
+          >
+            <option value="gpt-5">GPT-5</option>
+            <option value="gpt-4">GPT-4</option>
+            <option value="gpt-3.5">GPT-3.5 Turbo</option>
+          </select>
           {/* File upload button */}
           <IconButton
             onClick={openFileSelector}
@@ -172,19 +192,46 @@ export default function ChatInput() {
             size="sm"
             title="Attach file"
             disabled={isLoading}
-            className="h-8 w-8 sm:h-10 sm:w-10"
+            className="h-10 w-10"
           >
             <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
             </svg>
           </IconButton>
 
+          {/* Folder upload button */}
+          <IconButton
+            onClick={openFolderSelector}
+            variant="ghost"
+            size="sm"
+            title="Attach folder"
+            disabled={isLoading}
+            className="h-10 w-10"
+          >
+            <svg className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+            </svg>
+          </IconButton>
+
+          {/* Model selection dropdown (duplicate kept for layout order on sm+) */}
+          <div className="hidden sm:block">
+            <select
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="border soft-border rounded-md text-sm px-3 bg-[var(--card)] text-[var(--text)] focus:outline-none h-10"
+            >
+              <option value="gpt-5">GPT-5</option>
+              <option value="gpt-4">GPT-4</option>
+              <option value="gpt-3.5">GPT-3.5 Turbo</option>
+            </select>
+          </div>
+
           {/* Send button */}
           <Button
             onClick={handleSendMessage}
             disabled={(!message.trim() && attachedFiles.length === 0) || isLoading}
             size="sm"
-            className="h-8 px-2 sm:h-10 sm:px-4"
+            className="h-10 w-10 p-0"
           >
             {isLoading ? (
               <svg className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -200,7 +247,6 @@ export default function ChatInput() {
         </div>
       </div>
 
-      {/* Hidden file input */}
       <input
         ref={fileInputRef}
         type="file"
@@ -210,9 +256,19 @@ export default function ChatInput() {
         className="hidden"
       />
 
-      {/* File upload info */}
+      {/* Hidden folder picker */}
+      <input
+        ref={folderInputRef}
+        type="file"
+        multiple
+        // @ts-expect-error - non-standard attribute for directory selection in Chromium/WebKit
+        webkitdirectory=""
+        onChange={handleFolderSelect}
+        className="hidden"
+      />
+
       <div className="text-xs text-gray-500 dark:text-gray-400">
-        <span className="hidden sm:inline">Supported files: Images, PDF, DOCX, TXT, CSV, JSON, XML (max {Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB)</span>
+        <span className="hidden sm:inline">Supported files: Images, PDF, DOCX, TXT, CSV, JSON, XML</span>
         <span className="sm:hidden">Files: Images, PDF, DOCX, TXT, CSV, JSON, XML</span>
       </div>
     </div>

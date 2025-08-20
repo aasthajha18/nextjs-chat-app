@@ -17,10 +17,10 @@ export default function MessageBubble({ message, onDelete }: MessageBubbleProps)
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div
-        className={`max-w-[85%] sm:max-w-[80%] rounded-lg px-3 py-2 sm:px-4 sm:py-2 ${
+        className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3 border ${
           isUser
-            ? 'bg-blue-600 text-white'
-            : 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100'
+            ? 'bg-[var(--bubble-user)] text-[var(--text)] border-[var(--border)]'
+            : 'bg-[var(--bubble-assistant)] text-[var(--text)] border-[var(--border)]'
         }`}
       >
         {/* Message content */}
@@ -74,13 +74,13 @@ function FileAttachment({ file }: FileAttachmentProps) {
   };
 
   return (
-    <div className="flex items-center space-x-2 rounded border border-gray-300 bg-white p-2 dark:border-gray-600 dark:bg-gray-700">
+    <div className="flex items-center space-x-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2">
       <span className="text-base sm:text-lg flex-shrink-0">{getFileIcon(file.type)}</span>
       <div className="flex-1 min-w-0">
-        <div className="truncate text-sm sm:text-base font-medium text-gray-900 dark:text-gray-100">
+        <div className="truncate text-sm sm:text-base font-medium text-[var(--text)]">
           {file.name}
         </div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
+        <div className="text-xs text-[var(--muted-text)]">
           {formatFileSize(file.size)}
         </div>
       </div>

@@ -13,7 +13,8 @@ export default function Page() {
     currentConversationId, 
     isSidebarOpen, 
     toggleSidebar,
-    deleteMessage
+    deleteMessage,
+    theme
   } = useChatStore();
   
   const currentConversation = conversations.find((c) => c.id === currentConversationId);
@@ -26,30 +27,37 @@ export default function Page() {
     el.scrollTop = el.scrollHeight;
   }, [currentConversation?.messages.length]);
 
+  // Apply persisted theme on mount and when changed
+  useEffect(() => {
+    const html = document.documentElement;
+    html.setAttribute('data-theme', theme);
+    if (theme === 'dark') html.classList.add('dark');
+    else html.classList.remove('dark');
+  }, [theme]);
 
 
   return (
-    <div className="flex h-dvh w-full bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100 overflow-hidden">
+    <div className="flex h-dvh w-full overflow-hidden" style={{ background: 'var(--app-bg)', color: 'var(--text)' }}>
       {/* Sidebar */}
       <Sidebar />
 
       {/* Main content */}
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-w-0 flex-1 flex-col relative">
         <ConversationHeader />
 
         {!currentConversation ? (
           // Welcome screen
           <div className="flex flex-1 items-center justify-center p-4 sm:p-6">
-            <div className="text-center w-full max-w-md px-4">
+            <div className="text-center w-full max-w-md px-4 glass-card rounded-2xl py-6">
               <div className="mb-6">
                 <svg className="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
               </div>
-              <h2 className="mb-2 text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white">
-                Welcome to One Stop AI
+              <h2 className="mb-2 text-xl sm:text-2xl font-semibold text-[var(--text)]">
+                Welcome to One Stop Agent
               </h2>
-              <p className="mb-6 text-sm sm:text-base text-gray-600 dark:text-gray-400">
+              <p className="mb-6 text-sm sm:text-base muted">
                 Start a new conversation to begin chatting. You can send messages, upload files, and manage your conversation history.
               </p>
               <div className="space-y-2 sm:space-y-3">
@@ -86,11 +94,11 @@ export default function Page() {
           </div>
         ) : (
           // Chat interface
-          <div className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col min-h-0">
             {/* Messages area */}
             <div 
               ref={scrollRef} 
-              className="flex-1 space-y-3 sm:space-y-4 overflow-y-auto p-3 sm:p-4"
+              className="flex-1 min-h-0 space-y-3 sm:space-y-4 overflow-y-auto p-3 sm:p-6"
             >
               {currentConversation.messages.length === 0 ? (
                 <div className="text-center text-gray-500 dark:text-gray-400">
@@ -108,7 +116,7 @@ export default function Page() {
             </div>
 
             {/* Chat input */}
-            <div className="border-t border-gray-200 bg-white p-3 sm:p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="border-t soft-border bg-[var(--app-bg)] p-4 sm:p-6">
               <ChatInput />
             </div>
           </div>

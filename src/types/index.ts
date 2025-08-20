@@ -29,17 +29,19 @@ export interface ChatState {
   isSidebarOpen: boolean;
   isLoading: boolean;
   error: string | null;
+  theme: 'light' | 'dark';
 }
 
 export interface ChatActions {
   // Conversation management
   createConversation: (title?: string) => void;
+  renameConversation: (id: string, title: string) => void;
   deleteConversation: (id: string) => void;
   clearAllConversations: () => void;
   setCurrentConversation: (id: string) => void;
   
   // Message management
-  addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => void;
+  addMessage: (conversationId: string, message: Omit<Message, 'id' | 'timestamp'>) => Message;
   updateMessage: (conversationId: string, messageId: string, content: string) => void;
   deleteMessage: (conversationId: string, messageId: string) => void;
   
@@ -48,6 +50,8 @@ export interface ChatActions {
   setSidebarOpen: (open: boolean) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleTheme: () => void;
   
   // File management
   addFileToMessage: (conversationId: string, messageId: string, file: ChatFile) => void;
